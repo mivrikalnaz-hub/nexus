@@ -212,7 +212,7 @@
     <footer>
       NEXUS — социальный портал. YouTube — официальный YouTube Data API v3.
       Музыка — Internet Archive (через прокси). Аниме — Tenrai API (через прокси).
-      TikTok — открытые ProxiTok-инстансы. Minecraft Classic — официальная веб-версия Mojang.
+      TikTok — открытые ProxiTok-инстансы (через прокси). Minecraft Classic — официальная веб-версия Mojang.
     </footer>
   </div>
 </div>
@@ -224,10 +224,17 @@ const PROXY = 'https://nexus-proxy.mivrikalnaz.workers.dev/?url=';
 const CACHE_MIN = 30;
 
 const PROXITOK_INSTANCES = [
-  'https://proxitok.pabloferreiro.es',
-  'https://proxitok.privacydev.net',
-  'https://tik.hostux.net',
-  'https://proxitok.lunar.icu'
+  'https://proxitok.pussthecat.org',
+  'https://tok.habedieeh.re',
+  'https://tok.artemislena.eu',
+  'https://tok.adminforge.de',
+  'https://cringe.whatever.social',
+  'https://proxitok.privacy.com.de',
+  'https://cringe.seitan-ayoub.lol',
+  'https://tt.opnxng.com',
+  'https://tiktok.wpme.pl',
+  'https://proxitok.r4fo.com',
+  'https://proxitok.belloworld.it'
 ];
 
 /* ================== ХРАНИЛИЩЕ ================== */
@@ -647,7 +654,6 @@ function renderAnimePage(){
   page.appendChild(top);
   contentEl.appendChild(page);
 
-  // Блок серий через YouTube
   const epBox = document.createElement('div'); epBox.className='episode-box';
   epBox.innerHTML = `
     <h3>Серии и озвучки (поиск по YouTube)</h3>
@@ -702,7 +708,7 @@ function renderAnimePage(){
 async function renderTikTok(){
   const t = document.createElement('div'); t.className='section-title'; t.textContent='TikTok'; contentEl.appendChild(t);
   const n = document.createElement('div'); n.className='section-note';
-  n.textContent='Лента и поиск через открытые ProxiTok-инстансы (через прокси). Видео воспроизводятся внутри NEXUS.';
+  n.textContent='Лента и поиск через открытые ProxiTok-инстансы (через прокси). Если инстансы недоступны — появится сообщение.';
   contentEl.appendChild(n);
   const loading = document.createElement('div'); loading.className='empty';
   loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка TikTok…';

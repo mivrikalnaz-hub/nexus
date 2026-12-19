@@ -187,8 +187,8 @@
     <main id="content"></main>
 
     <footer>
-      NEXUS — социальный портал без переходов. YouTube — официальный YouTube Data API v3.
-      Музыка — Internet Archive (открытый API). Аниме — Jikan API (MyAnimeList).
+      NEXUS — социальный портал. YouTube — официальный YouTube Data API v3.
+      Музыка — Internet Archive (через прокси). Аниме — Tenrai API (через прокси).
       TikTok — открытые ProxiTok-инстансы. Minecraft Classic — официальная веб-версия Mojang.
     </footer>
   </div>
@@ -197,6 +197,7 @@
 <script>
 /* ================== КОНФИГ ================== */
 const YT_API_KEY = 'AIzaSyAZaalX9IN1eGCbJr4fh8rxVcDXlaK_T2g';
+const PROXY = 'https://nexus-proxy.mivrikalnaz.workers.dev/?url=';
 const CACHE_MIN = 30;
 
 const PROXITOK_INSTANCES = [
@@ -355,9 +356,9 @@ async function loadMusic(){
   if(saved && saved.query === searchQuery){ cache.music = saved.items; return saved.items; }
   try{
     const q = searchQuery || 'music';
-    const url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent('(' + q + ') AND mediatype:(audio)') +
+    const inner = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent('(' + q + ') AND mediatype:(audio)') +
       '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=description&rows=12&page=1&output=json';
-    const res = await fetch(url);
+    const res = await fetch(PROXY + encodeURIComponent(inner));
     const data = await res.json();
     const docs = (data.response && data.response.docs) || [];
     const items = docs.map(d=>({
@@ -372,15 +373,15 @@ async function loadMusic(){
   }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
 }
 
-/* ================== JIKAN (аниме) ================== */
+/* ================== TENRAI (аниме, замена Jikan) ================== */
 async function loadAnime(){
   if(cache.anime) return cache.anime;
   const saved = loadCache('anime');
   if(saved && saved.query === searchQuery){ cache.anime = saved.items; return saved.items; }
   try{
     const q = searchQuery || 'naruto';
-    const url = 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(q) + '&limit=12&order_by=score&sort=desc';
-    const res = await fetch(url);
+    const inner = 'https://api.tenrai.org/v4/anime?q=' + encodeURIComponent(q) + '&limit=12&order_by=score&sort=desc';
+    const res = await fetch(PROXY + encodeURIComponent(inner));
     const data = await res.json();
     const items = (data.data || []).map(a=>({
       mal_id: a.mal_id,
@@ -404,8 +405,8 @@ async function loadTikTok(){
   const q = searchQuery || 'fyp';
   for(const inst of PROXITOK_INSTANCES){
     try{
-      const url = inst + '/api/search?query=' + encodeURIComponent(q);
-      const res = await fetch(url);
+      const inner = inst + '/api/search?query=' + encodeURIComponent(q);
+      const res = await fetch(PROXY + encodeURIComponent(inner));
       if(!res.ok) continue;
       const data = await res.json();
       const raw = data.data || data.results || [];
@@ -483,7 +484,7 @@ async function renderYouTube(){
 async function renderAnime(){
   const t = document.createElement('div'); t.className='section-title'; t.textContent='Аниме'; contentEl.appendChild(t);
   const n = document.createElement('div'); n.className='section-note';
-  n.textContent='Лента и поиск через открытый Jikan API (MyAnimeList). Трейлеры воспроизводятся внутри NEXUS.';
+  n.textContent='Лента и поиск через Tenrai API (совместим с MyAnimeList). Трейлеры воспроизводятся внутри NEXUS.';
   contentEl.appendChild(n);
   const loading = document.createElement('div'); loading.className='empty';
   loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка аниме…';
@@ -499,7 +500,7 @@ async function renderAnime(){
   const grid = document.createElement('div'); grid.className='grid';
   items.forEach(a=>{
     const card = document.createElement('div'); card.className='card';
-    const badge = document.createElement('span'); badge.className='badge green'; badge.textContent='Jikan API · MyAnimeList'; card.appendChild(badge);
+    const badge = document.createElement('span'); badge.className='badge green'; badge.textContent='Tenrai API · MyAnimeList'; card.appendChild(badge);
     if(a.thumb){ const img = document.createElement('img'); img.className='thumb'; img.src=a.thumb; img.alt=a.title; card.appendChild(img); }
     const h3 = document.createElement('h3'); h3.textContent = a.title; card.appendChild(h3);
     const p = document.createElement('p'); p.textContent = (a.desc||'Без описания').slice(0,140); card.appendChild(p);
@@ -518,7 +519,7 @@ async function renderAnime(){
 async function renderTikTok(){
   const t = document.createElement('div'); t.className='section-title'; t.textContent='TikTok'; contentEl.appendChild(t);
   const n = document.createElement('div'); n.className='section-note';
-  n.textContent='Лента и поиск через открытые ProxiTok-инстансы. Видео воспроизводятся внутри NEXUS.';
+  n.textContent='Лента и поиск через открытые ProxiTok-инстансы (через прокси). Видео воспроизводятся внутри NEXUS.';
   contentEl.appendChild(n);
   const loading = document.createElement('div'); loading.className='empty';
   loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка TikTok…';
@@ -551,7 +552,7 @@ async function renderTikTok(){
 async function renderMusic(){
   const t = document.createElement('div'); t.className='section-title'; t.textContent='Музыка'; contentEl.appendChild(t);
   const n = document.createElement('div'); n.className='section-note';
-  n.textContent='Лента и поиск через открытый API Internet Archive. Аудио воспроизводится внутри NEXUS.';
+  n.textContent='Лента и поиск через открытый API Internet Archive (через прокси). Аудио воспроизводится внутри NEXUS.';
   contentEl.appendChild(n);
   const loading = document.createElement('div'); loading.className='empty';
   loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка музыки…';
@@ -621,7 +622,8 @@ async function showAudio(identifier, title){
   modal.addEventListener('click', e=>{ if(e.target === modal) modal.remove(); });
 
   try{
-    const res = await fetch('https://archive.org/metadata/' + encodeURIComponent(identifier));
+    const inner = 'https://archive.org/metadata/' + encodeURIComponent(identifier);
+    const res = await fetch(PROXY + encodeURIComponent(inner));
     const data = await res.json();
     const files = (data.files || []).filter(f => /\.(mp3|ogg|flac|m4a|wav)$/i.test(f.name));
     if(files.length === 0){

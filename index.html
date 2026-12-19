@@ -145,7 +145,6 @@
   .modal-body{aspect-ratio:16/9;background:#000}
   .modal-body iframe{width:100%;height:100%;border:0}
 
-  /* Страница аниме */
   .anime-page{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
     border:1px solid rgba(0,240,255,.25);border-radius:16px;padding:20px;margin-bottom:20px}
   .anime-page .top{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px}
@@ -159,8 +158,17 @@
   .anime-page .genres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
   .anime-page .genre{font-size:.75rem;padding:4px 10px;border-radius:999px;
     background:rgba(157,77,255,.12);border:1px solid rgba(157,77,255,.35);color:var(--neon-purple)}
-  .anime-page .links{display:flex;flex-wrap:wrap;gap:10px}
+  .anime-page .links{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
   .anime-page .links a{text-decoration:none}
+
+  .episode-box{background:rgba(15,15,30,.7);border:1px solid rgba(0,240,255,.2);border-radius:14px;padding:16px;margin-top:10px}
+  .episode-box h3{font-size:1.05rem;margin-bottom:10px;color:var(--neon-cyan)}
+  .episode-controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .episode-controls input{padding:10px 12px;border-radius:10px;border:1px solid rgba(0,240,255,.35);
+    background:rgba(7,7,15,.9);color:var(--text);font-size:.88rem;outline:none;font-family:inherit;width:100px}
+  .episode-controls button{padding:10px 18px;border-radius:10px;border:1px solid var(--neon-cyan);
+    background:rgba(0,240,255,.12);color:var(--neon-cyan);font-weight:700;cursor:pointer;font-family:inherit}
+  .episode-results .card{cursor:default}
 
   footer{margin-top:36px;padding-top:18px;border-top:1px solid rgba(157,77,255,.2);color:var(--muted);font-size:.78rem;line-height:1.6}
   .hidden{display:none !important}
@@ -237,7 +245,7 @@ let activeTab = 'youtube';
 let searchQuery = '';
 let currentAnime = null;
 
-const cache = { youtube:null, music:null, anime:null, tiktok:null };
+const cache = { youtube:null, music:null, anime:null, tiktok:null, ytAnime:{} };
 
 /* ================== АУТЕНТИФИКАЦИЯ ================== */
 const authScreen = document.getElementById('auth-screen');
@@ -364,6 +372,27 @@ async function loadYouTube(){
     saveCache('youtube', searchQuery, items);
     return items;
   }catch(e){ return { error: 'Ошибка сети: ' + e.message, reason: 'network' }; }
+}
+
+async function loadYouTubeAnime(query){
+  const key = query.toLowerCase();
+  if(cache.ytAnime[key]) return cache.ytAnime[key];
+  try{
+    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=8&q=' +
+      encodeURIComponent(query) + '&key=' + encodeURIComponent(YT_API_KEY);
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data.error) return { error: data.error.message };
+    const items = (data.items || []).map(it=>({
+      title: it.snippet.title,
+      desc: it.snippet.description || '',
+      thumb: it.snippet.thumbnails && it.snippet.thumbnails.medium ? it.snippet.thumbnails.medium.url : '',
+      videoId: it.id.videoId,
+      channel: it.snippet.channelTitle
+    }));
+    cache.ytAnime[key] = items;
+    return items;
+  }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
 }
 
 /* ================== INTERNET ARCHIVE ================== */
@@ -523,18 +552,18 @@ async function renderYouTube(){
     const p = document.createElement('p'); p.textContent = (v.desc||'Без описания').slice(0,140); card.appendChild(p);
     const actions = document.createElement('div'); actions.className='actions';
     const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть';
-    play.onclick = (e)=>{ e.stopPropagation(); showEmbed('https://www.youtube.com/embed/' + v.videoId, v.title); };
+    play.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + v.videoId, v.title);
     actions.appendChild(play);
     card.appendChild(actions); grid.appendChild(card);
   });
   contentEl.appendChild(grid);
 }
 
-/* ---- Аниме (каталог) ---- */
+/* ---- Аниме каталог ---- */
 async function renderAnime(){
   const t = document.createElement('div'); t.className='section-title'; t.textContent='Аниме'; contentEl.appendChild(t);
   const n = document.createElement('div'); n.className='section-note';
-  n.textContent='Каталог аниме через Tenrai API. Нажмите на карточку, чтобы открыть подробную страницу.';
+  n.textContent='Каталог аниме через Tenrai API. Нажмите на карточку, чтобы открыть страницу аниме и выбрать серию.';
   contentEl.appendChild(n);
   const loading = document.createElement('div'); loading.className='empty';
   loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка аниме…';
@@ -610,18 +639,63 @@ function renderAnimePage(){
   }
   const anix = document.createElement('a'); anix.className='btn'; anix.style.maxWidth='220px';
   anix.href = 'https://anixart-app.com/search?q=' + encodeURIComponent(a.title);
-  anix.target='_blank'; anix.rel='noopener'; anix.textContent='Смотреть в Anixart (серии, озвучки)';
+  anix.target='_blank'; anix.rel='noopener'; anix.textContent='Открыть в Anixart';
   links.appendChild(anix);
-
-  const cr = document.createElement('a'); cr.className='btn'; cr.style.maxWidth='200px';
-  cr.href = 'https://www.crunchyroll.com/search?q=' + encodeURIComponent(a.title);
-  cr.target='_blank'; cr.rel='noopener'; cr.textContent='Искать на Crunchyroll';
-  links.appendChild(cr);
 
   info.appendChild(links);
   top.appendChild(info);
   page.appendChild(top);
   contentEl.appendChild(page);
+
+  // Блок серий через YouTube
+  const epBox = document.createElement('div'); epBox.className='episode-box';
+  epBox.innerHTML = `
+    <h3>Серии и озвучки (поиск по YouTube)</h3>
+    <div class="section-note" style="margin-bottom:10px">
+      Введите номер серии — сайт найдёт видео через YouTube Data API и покажет результаты. Видео воспроизводятся внутри NEXUS.
+    </div>
+    <div class="episode-controls">
+      <input id="ep-num" type="number" min="1" value="1" placeholder="Серия">
+      <button id="ep-search">Найти серию</button>
+      <span id="ep-status" style="font-size:.82rem;color:var(--muted);align-self:center"></span>
+    </div>
+    <div class="episode-results grid" id="ep-results"></div>
+  `;
+  contentEl.appendChild(epBox);
+
+  const epNum = epBox.querySelector('#ep-num');
+  const epBtn = epBox.querySelector('#ep-search');
+  const epStatus = epBox.querySelector('#ep-status');
+  const epResults = epBox.querySelector('#ep-results');
+
+  epBtn.onclick = async ()=>{
+    const num = parseInt(epNum.value || '1', 10);
+    epStatus.textContent = 'Поиск…';
+    epResults.innerHTML = '';
+    const query = a.title + ' серия ' + num + ' озвучка';
+    const items = await loadYouTubeAnime(query);
+    if(items && items.error){
+      epStatus.textContent = 'Ошибка: ' + items.error;
+      return;
+    }
+    if(!items || items.length === 0){
+      epStatus.textContent = 'Ничего не найдено.';
+      return;
+    }
+    epStatus.textContent = 'Найдено: ' + items.length;
+    items.forEach(v=>{
+      const card = document.createElement('div'); card.className='card';
+      const badge = document.createElement('span'); badge.className='badge'; badge.textContent='YouTube · ' + v.channel; card.appendChild(badge);
+      if(v.thumb){ const img = document.createElement('img'); img.className='thumb'; img.src=v.thumb; img.alt=v.title; card.appendChild(img); }
+      const h3 = document.createElement('h3'); h3.textContent = v.title; card.appendChild(h3);
+      const p = document.createElement('p'); p.textContent = (v.desc||'Без описания').slice(0,140); card.appendChild(p);
+      const actions = document.createElement('div'); actions.className='actions';
+      const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть';
+      play.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + v.videoId, v.title);
+      actions.appendChild(play);
+      card.appendChild(actions); epResults.appendChild(card);
+    });
+  };
 }
 
 /* ---- TikTok ---- */

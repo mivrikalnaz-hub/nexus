@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>NEXUS — социальный портал</title>
+<style>
+  :root{
+    --bg:#07070f; --panel:#0f0f1e;
+    --neon-cyan:#00f0ff; --neon-pink:#ff2bd6;
+    --neon-purple:#9d4dff; --neon-green:#39ff14;
+    --text:#e8e8ff; --muted:#8a8ab5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;background:
+    radial-gradient(circle at 15% 20%, rgba(0,240,255,.12), transparent 40%),
+    radial-gradient(circle at 85% 15%, rgba(255,43,214,.12), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(157,77,255,.12), transparent 45%);
+    pointer-events:none;z-index:0}
+  .wrap{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:24px}
+
+  header{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between;margin-bottom:20px}
+  .logo{font-size:2rem;font-weight:900;letter-spacing:4px;color:#fff;
+    text-shadow:0 0 8px var(--neon-cyan),0 0 20px var(--neon-cyan),0 0 40px var(--neon-purple)}
+  .logo span{color:var(--neon-pink);text-shadow:0 0 10px var(--neon-pink)}
+  .user-info{display:flex;align-items:center;gap:10px;font-size:.9rem}
+  .user-info .avatar{width:38px;height:38px;border-radius:50%;
+    background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#07070f}
+  .logout{padding:8px 14px;border-radius:10px;border:1px solid rgba(255,43,214,.5);
+    background:rgba(255,43,214,.08);color:var(--neon-pink);cursor:pointer;font-weight:700;font-family:inherit;font-size:.8rem}
+  .logout:hover{background:rgba(255,43,214,.2)}
+
+  .auth{max-width:420px;margin:80px auto;background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
+    border:1px solid rgba(0,240,255,.3);border-radius:18px;padding:28px;box-shadow:0 0 40px rgba(0,240,255,.15)}
+  .auth h2{font-size:1.3rem;margin-bottom:6px}
+  .auth p{color:var(--muted);font-size:.85rem;margin-bottom:18px;line-height:1.45}
+  .auth input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid rgba(0,240,255,.35);
+    background:rgba(7,7,15,.9);color:var(--text);font-size:.95rem;outline:none;margin-bottom:12px}
+  .auth input:focus{border-color:var(--neon-cyan);box-shadow:0 0 0 3px rgba(0,240,255,.15)}
+  .auth button{width:100%;padding:12px;border-radius:10px;border:1px solid var(--neon-cyan);
+    background:rgba(0,240,255,.12);color:var(--neon-cyan);font-weight:700;cursor:pointer;font-family:inherit;font-size:.95rem}
+  .auth button:hover{background:rgba(0,240,255,.25);box-shadow:0 0 14px rgba(0,240,255,.35)}
+  .auth .switch{margin-top:14px;text-align:center;font-size:.85rem;color:var(--muted)}
+  .auth .err{color:#ff5c8a;font-size:.82rem;margin-bottom:10px;min-height:1.2em}
+
+  nav{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+  .tab{padding:10px 18px;border-radius:12px;cursor:pointer;border:1px solid rgba(157,77,255,.4);
+    background:rgba(15,15,30,.7);color:var(--muted);font-weight:600;font-size:.9rem;transition:.2s;user-select:none}
+  .tab:hover{color:#fff;border-color:var(--neon-purple);box-shadow:0 0 14px rgba(157,77,255,.35)}
+  .tab.active{color:#fff;border-color:var(--neon-cyan);
+    background:linear-gradient(135deg,rgba(0,240,255,.18),rgba(157,77,255,.18));
+    box-shadow:0 0 18px rgba(0,240,255,.35)}
+
+  .search-bar{display:flex;gap:10px;margin-bottom:20px}
+  .search-bar input{flex:1;padding:12px 16px;border-radius:12px;border:1px solid rgba(0,240,255,.35);
+    background:rgba(15,15,30,.85);color:var(--text);font-size:.95rem;outline:none;font-family:inherit}
+  .search-bar input:focus{border-color:var(--neon-cyan);box-shadow:0 0 0 3px rgba(0,240,255,.15),0 0 18px rgba(0,240,255,.2)}
+  .search-bar button{padding:12px 20px;border-radius:12px;border:1px solid var(--neon-cyan);
+    background:rgba(0,240,255,.12);color:var(--neon-cyan);font-weight:700;cursor:pointer;font-family:inherit}
+  .search-bar button:hover{background:rgba(0,240,255,.25)}
+
+  .section-title{font-size:1.3rem;font-weight:800;margin-bottom:6px;text-shadow:0 0 10px rgba(0,240,255,.5)}
+  .section-note{color:var(--muted);font-size:.83rem;margin-bottom:18px;line-height:1.5}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+  .card{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
+    border:1px solid rgba(0,240,255,.2);border-radius:16px;padding:16px;transition:.25s;display:flex;flex-direction:column;gap:10px}
+  .card:hover{transform:translateY(-3px);border-color:var(--neon-pink);box-shadow:0 0 22px rgba(255,43,214,.22)}
+  .card .badge{display:inline-block;font-size:.68rem;font-weight:700;padding:4px 10px;border-radius:999px;
+    background:rgba(0,240,255,.12);color:var(--neon-cyan);border:1px solid rgba(0,240,255,.3);align-self:flex-start}
+  .card .badge.green{background:rgba(57,255,20,.1);color:var(--neon-green);border-color:rgba(57,255,20,.3)}
+  .card .badge.pink{background:rgba(255,43,214,.1);color:var(--neon-pink);border-color:rgba(255,43,214,.3)}
+  .card h3{font-size:1rem;font-weight:700;line-height:1.3}
+  .card p{color:var(--muted);font-size:.82rem;line-height:1.4;flex:1}
+  .card .thumb{width:100%;height:150px;border-radius:10px;object-fit:cover;background:#000}
+  .card .actions{display:flex;gap:8px;margin-top:4px}
+  .btn{flex:1;text-align:center;text-decoration:none;padding:8px 10px;border-radius:10px;font-size:.82rem;font-weight:700;
+    border:1px solid rgba(0,240,255,.4);color:var(--neon-cyan);background:rgba(0,240,255,.06);transition:.2s;cursor:pointer;font-family:inherit}
+  .btn:hover{background:rgba(0,240,255,.18);box-shadow:0 0 12px rgba(0,240,255,.3)}
+
+  .game-frame{width:100%;height:520px;border-radius:16px;overflow:hidden;border:1px solid rgba(57,255,20,.4);
+    box-shadow:0 0 24px rgba(57,255,20,.2);background:#000}
+  .game-frame iframe{width:100%;height:100%;border:0}
+
+  .empty{color:var(--muted);text-align:center;padding:36px;font-size:.9rem}
+
+  .post-form{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
+    border:1px solid rgba(0,240,255,.25);border-radius:16px;padding:18px;margin-bottom:20px}
+  .post-form textarea{width:100%;min-height:70px;padding:12px;border-radius:10px;border:1px solid rgba(0,240,255,.35);
+    background:rgba(7,7,15,.9);color:var(--text);font-size:.9rem;outline:none;resize:vertical;font-family:inherit}
+  .post-form textarea:focus{border-color:var(--neon-cyan)}
+  .post-form input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,240,255,.35);
+    background:rgba(7,7,15,.9);color:var(--text);font-size:.88rem;outline:none;margin-top:8px;font-family:inherit}
+  .post-form .row{display:flex;gap:10px;margin-top:10px;align-items:center}
+  .post-form button{padding:10px 18px;border-radius:10px;border:1px solid var(--neon-cyan);
+    background:rgba(0,240,255,.12);color:var(--neon-cyan);font-weight:700;cursor:pointer;font-family:inherit}
+  .post-form button:hover{background:rgba(0,240,255,.25)}
+  .post{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
+    border:1px solid rgba(157,77,255,.25);border-radius:16px;padding:16px;margin-bottom:14px}
+  .post .meta{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-size:.82rem;color:var(--muted)}
+  .post .meta .avatar{width:32px;height:32px;border-radius:50%;
+    background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#07070f;font-size:.8rem}
+  .post .meta b{color:var(--text)}
+  .post .body{font-size:.92rem;line-height:1.5;white-space:pre-wrap;margin-bottom:8px}
+  .post .link{font-size:.82rem;word-break:break-all}
+  .post .link a{color:var(--neon-cyan);text-decoration:none}
+  .post .link a:hover{text-decoration:underline}
+  .post .del{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem}
+  .post .del:hover{color:var(--neon-pink)}
+
+  .friend-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;
+    background:rgba(15,15,30,.7);border:1px solid rgba(157,77,255,.2);margin-bottom:10px}
+  .friend-row .avatar{width:40px;height:40px;border-radius:50%;
+    background:linear-gradient(135deg,var(--neon-cyan),var(--neon-pink));
+    display:flex;align-items:center;justify-content:center;font-weight:800;color:#07070f}
+  .friend-row .name{font-weight:700}
+  .friend-row .id{color:var(--muted);font-size:.75rem}
+  .friend-row .actions{margin-left:auto;display:flex;gap:8px}
+  .friend-row .btn{padding:7px 12px;font-size:.78rem;flex:none}
+
+  .chat{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
+    border:1px solid rgba(0,240,255,.25);border-radius:16px;padding:16px;display:flex;flex-direction:column;height:480px}
+  .chat .msgs{flex:1;overflow-y:auto;padding-right:6px;margin-bottom:10px}
+  .chat .msg{margin-bottom:10px;font-size:.88rem;line-height:1.4}
+  .chat .msg .from{font-weight:700;color:var(--neon-cyan);margin-right:6px}
+  .chat .msg .time{color:var(--muted);font-size:.7rem;margin-left:6px}
+  .chat .input-row{display:flex;gap:8px}
+  .chat .input-row input{flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(0,240,255,.35);
+    background:rgba(7,7,15,.9);color:var(--text);font-size:.88rem;outline:none;font-family:inherit}
+  .chat .input-row button{padding:10px 16px;border-radius:10px;border:1px solid var(--neon-cyan);
+    background:rgba(0,240,255,.12);color:var(--neon-cyan);font-weight:700;cursor:pointer;font-family:inherit}
+
+  .modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;
+    background:rgba(3,3,10,.85);backdrop-filter:blur(6px)}
+  .modal-box{width:100%;max-width:1000px;background:#0f0f1e;border:1px solid rgba(0,240,255,.35);
+    border-radius:16px;overflow:hidden;box-shadow:0 0 40px rgba(0,240,255,.25)}
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;
+    border-bottom:1px solid rgba(157,77,255,.25)}
+  .modal-close{background:none;border:1px solid rgba(255,43,214,.5);color:var(--neon-pink);
+    width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:1.1rem}
+  .modal-body{aspect-ratio:16/9;background:#000}
+  .modal-body iframe, .modal-body audio, .modal-body video{width:100%;height:100%;border:0}
+  .modal-audio{padding:24px;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;aspect-ratio:auto}
+  .modal-audio audio{width:100%}
+
+  footer{margin-top:36px;padding-top:18px;border-top:1px solid rgba(157,77,255,.2);color:var(--muted);font-size:.78rem;line-height:1.6}
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div id="auth-screen" class="auth">
+    <h2>NEXUS</h2>
+    <p>Локальная регистрация: аккаунт хранится только в вашем браузере (localStorage).</p>
+    <div class="err" id="auth-err"></div>
+    <input id="auth-name" type="text" placeholder="Имя пользователя (логин)">
+    <input id="auth-pass" type="password" placeholder="Пароль">
+    <button id="auth-btn">Войти / Зарегистрироваться</button>
+    <div class="switch">Нет аккаунта? Введите имя и пароль — аккаунт создастся автоматически.</div>
+  </div>
+
+  <div id="app" class="hidden">
+    <header>
+      <div class="logo">NE<span>X</span>US</div>
+      <div class="user-info">
+        <div class="avatar" id="me-avatar">?</div>
+        <div>
+          <div id="me-name" style="font-weight:700"></div>
+          <div id="me-id" style="font-size:.72rem;color:var(--muted)"></div>
+        </div>
+        <button class="logout" id="logout-btn">Выйти</button>
+      </div>
+    </header>
+
+    <nav id="tabs"></nav>
+
+    <div class="search-bar" id="search-bar">
+      <input id="search-input" type="text" placeholder="Поиск по текущему разделу…">
+      <button id="search-btn">Найти</button>
+    </div>
+
+    <main id="content"></main>
+
+    <footer>
+      NEXUS — социальный портал без переходов. YouTube — официальный YouTube Data API v3.
+      Музыка — Internet Archive (открытый API). Аниме — Jikan API (MyAnimeList).
+      TikTok — открытые ProxiTok-инстансы. Minecraft Classic — официальная веб-версия Mojang.
+    </footer>
+  </div>
+</div>
+
+<script>
+/* ================== КОНФИГ ================== */
+const YT_API_KEY = 'AIzaSyAZaalX9IN1eGCbJr4fh8rxVcDXlaK_T2g';
+const CACHE_MIN = 30;
+
+const PROXITOK_INSTANCES = [
+  'https://proxitok.pabloferreiro.es',
+  'https://proxitok.privacydev.net',
+  'https://tik.hostux.net',
+  'https://proxitok.lunar.icu'
+];
+
+/* ================== ХРАНИЛИЩЕ ================== */
+const LS = {
+  get(k, def){ try{ return JSON.parse(localStorage.getItem(k)) ?? def; }catch(e){ return def; } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+};
+
+let users   = LS.get('nexus_users', {});
+let posts   = LS.get('nexus_posts', []);
+let chats   = LS.get('nexus_chats', {});
+let session = LS.get('nexus_session', null);
+
+let activeTab = 'youtube';
+let searchQuery = '';
+
+const cache = { youtube:null, music:null, anime:null, tiktok:null };
+
+/* ================== АУТЕНТИФИКАЦИЯ ================== */
+const authScreen = document.getElementById('auth-screen');
+const appEl = document.getElementById('app');
+const authErr = document.getElementById('auth-err');
+
+function genId(){ return 'N' + Math.random().toString(36).slice(2,8).toUpperCase(); }
+
+document.getElementById('auth-btn').onclick = ()=>{
+  const name = document.getElementById('auth-name').value.trim();
+  const pass = document.getElementById('auth-pass').value;
+  authErr.textContent = '';
+  if(name.length < 2){ authErr.textContent = 'Имя должно быть не короче 2 символов.'; return; }
+  if(pass.length < 3){ authErr.textContent = 'Пароль должен быть не короче 3 символов.'; return; }
+  if(users[name]){
+    if(users[name].pass !== pass){ authErr.textContent = 'Неверный пароль.'; return; }
+  }else{
+    users[name] = { pass, id: genId(), friends: [] };
+    LS.set('nexus_users', users);
+  }
+  session = name;
+  LS.set('nexus_session', session);
+  enterApp();
+};
+
+function enterApp(){
+  authScreen.classList.add('hidden');
+  appEl.classList.remove('hidden');
+  const u = users[session];
+  document.getElementById('me-name').textContent = session;
+  document.getElementById('me-id').textContent = 'ID: ' + u.id;
+  document.getElementById('me-avatar').textContent = session[0].toUpperCase();
+  renderTabs();
+  renderContent();
+}
+
+document.getElementById('logout-btn').onclick = ()=>{
+  session = null;
+  LS.set('nexus_session', null);
+  appEl.classList.add('hidden');
+  authScreen.classList.remove('hidden');
+};
+
+/* ================== ВКЛАДКИ ================== */
+const CATEGORIES = [
+  { id:'youtube', name:'YouTube' },
+  { id:'anime',   name:'Аниме' },
+  { id:'tiktok',  name:'TikTok' },
+  { id:'music',   name:'Музыка' },
+  { id:'posts',   name:'Посты' },
+  { id:'friends', name:'Друзья' },
+  { id:'chat',    name:'Чат' },
+  { id:'games',   name:'Игры' }
+];
+
+const tabsEl = document.getElementById('tabs');
+function renderTabs(){
+  tabsEl.innerHTML = '';
+  CATEGORIES.forEach(c=>{
+    const d = document.createElement('div');
+    d.className = 'tab' + (c.id===activeTab ? ' active' : '');
+    d.textContent = c.name;
+    d.onclick = ()=>{
+      activeTab = c.id;
+      searchQuery = '';
+      const inp = document.getElementById('search-input');
+      if(inp) inp.value = '';
+      renderTabs(); renderContent();
+    };
+    tabsEl.appendChild(d);
+  });
+}
+
+/* ================== ПОИСК ================== */
+const searchInput = document.getElementById('search-input');
+const searchBtn = document.getElementById('search-btn');
+
+function doSearch(){
+  searchQuery = searchInput.value.trim();
+  if(activeTab === 'youtube') cache.youtube = null;
+  if(activeTab === 'music')   cache.music = null;
+  if(activeTab === 'anime')   cache.anime = null;
+  if(activeTab === 'tiktok')  cache.tiktok = null;
+  renderContent();
+}
+searchBtn.onclick = doSearch;
+searchInput.addEventListener('keydown', e=>{ if(e.key === 'Enter') doSearch(); });
+
+/* ================== КЭШ ================== */
+function loadCache(key){
+  try{
+    const raw = localStorage.getItem('nexus_cache_' + key);
+    if(!raw) return null;
+    const obj = JSON.parse(raw);
+    if(Date.now() - obj.ts > CACHE_MIN * 60 * 1000) return null;
+    return obj;
+  }catch(e){ return null; }
+}
+function saveCache(key, query, items){
+  LS.set('nexus_cache_' + key, { ts: Date.now(), query, items });
+}
+
+/* ================== YOUTUBE ================== */
+async function loadYouTube(){
+  if(cache.youtube) return cache.youtube;
+  const saved = loadCache('youtube');
+  if(saved && saved.query === searchQuery){ cache.youtube = saved.items; return saved.items; }
+  try{
+    const q = searchQuery || 'music';
+    const url = 'https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=12&order=viewCount&q=' +
+      encodeURIComponent(q) + '&key=' + encodeURIComponent(YT_API_KEY);
+    const res = await fetch(url);
+    const data = await res.json();
+    if(data.error) return { error: data.error.message, reason: data.error.errors && data.error.errors[0] ? data.error.errors[0].reason : '' };
+    const items = (data.items || []).map(it=>({
+      title: it.snippet.title,
+      desc: it.snippet.description || '',
+      thumb: it.snippet.thumbnails && it.snippet.thumbnails.medium ? it.snippet.thumbnails.medium.url : '',
+      videoId: it.id.videoId,
+      channel: it.snippet.channelTitle
+    }));
+    cache.youtube = items;
+    saveCache('youtube', searchQuery, items);
+    return items;
+  }catch(e){ return { error: 'Ошибка сети: ' + e.message, reason: 'network' }; }
+}
+
+/* ================== INTERNET ARCHIVE (музыка) ================== */
+async function loadMusic(){
+  if(cache.music) return cache.music;
+  const saved = loadCache('music');
+  if(saved && saved.query === searchQuery){ cache.music = saved.items; return saved.items; }
+  try{
+    const q = searchQuery || 'music';
+    const url = 'https://archive.org/advancedsearch.php?q=' + encodeURIComponent('(' + q + ') AND mediatype:(audio)') +
+      '&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=description&rows=12&page=1&output=json';
+    const res = await fetch(url);
+    const data = await res.json();
+    const docs = (data.response && data.response.docs) || [];
+    const items = docs.map(d=>({
+      identifier: d.identifier,
+      title: d.title || 'Без названия',
+      desc: Array.isArray(d.description) ? d.description.join(' ') : (d.description || ''),
+      creator: Array.isArray(d.creator) ? d.creator.join(', ') : (d.creator || '')
+    }));
+    cache.music = items;
+    saveCache('music', searchQuery, items);
+    return items;
+  }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
+}
+
+/* ================== JIKAN (аниме) ================== */
+async function loadAnime(){
+  if(cache.anime) return cache.anime;
+  const saved = loadCache('anime');
+  if(saved && saved.query === searchQuery){ cache.anime = saved.items; return saved.items; }
+  try{
+    const q = searchQuery || 'naruto';
+    const url = 'https://api.jikan.moe/v4/anime?q=' + encodeURIComponent(q) + '&limit=12&order_by=score&sort=desc';
+    const res = await fetch(url);
+    const data = await res.json();
+    const items = (data.data || []).map(a=>({
+      mal_id: a.mal_id,
+      title: a.title,
+      desc: a.synopsis || '',
+      thumb: a.images && a.images.jpg ? a.images.jpg.image_url : '',
+      score: a.score,
+      trailer: a.trailer && a.trailer.youtube_id ? a.trailer.youtube_id : null
+    }));
+    cache.anime = items;
+    saveCache('anime', searchQuery, items);
+    return items;
+  }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
+}
+
+/* ================== PROXITOK (TikTok) ================== */
+async function loadTikTok(){
+  if(cache.tiktok) return cache.tiktok;
+  const saved = loadCache('tiktok');
+  if(saved && saved.query === searchQuery){ cache.tiktok = saved.items; return saved.items; }
+  const q = searchQuery || 'fyp';
+  for(const inst of PROXITOK_INSTANCES){
+    try{
+      const url = inst + '/api/search?query=' + encodeURIComponent(q);
+      const res = await fetch(url);
+      if(!res.ok) continue;
+      const data = await res.json();
+      const raw = data.data || data.results || [];
+      if(!Array.isArray(raw) || raw.length === 0) continue;
+      const items = raw.slice(0, 12).map(v=>({
+        title: v.desc || v.description || 'TikTok',
+        author: v.author ? (v.author.unique_id || v.author.nickname || '') : '',
+        thumb: v.covers && v.covers[0] ? v.covers[0] : (v.cover || ''),
+        videoUrl: inst + '/embed/' + (v.video_id || v.id || ''),
+        source: inst.replace('https://','')
+      }));
+      cache.tiktok = items;
+      saveCache('tiktok', searchQuery, items);
+      return items;
+    }catch(e){ /* пробуем следующий */ }
+  }
+  return { error: 'ProxiTok-инстансы недоступны. Попробуйте позже.' };
+}
+
+/* ================== КОНТЕНТ ================== */
+const contentEl = document.getElementById('content');
+
+function renderContent(){
+  contentEl.innerHTML = '';
+  if(activeTab === 'youtube') return renderYouTube();
+  if(activeTab === 'anime')   return renderAnime();
+  if(activeTab === 'tiktok')  return renderTikTok();
+  if(activeTab === 'music')   return renderMusic();
+  if(activeTab === 'posts')   return renderPosts();
+  if(activeTab === 'friends') return renderFriends();
+  if(activeTab === 'chat')    return renderChat();
+  if(activeTab === 'games')   return renderGames();
+}
+
+/* ---- YouTube ---- */
+async function renderYouTube(){
+  const t = document.createElement('div'); t.className = 'section-title'; t.textContent = 'YouTube'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className = 'section-note';
+  n.textContent = 'Лента и поиск через официальный YouTube Data API v3. Видео воспроизводятся внутри NEXUS.';
+  contentEl.appendChild(n);
+  const loading = document.createElement('div'); loading.className = 'empty';
+  loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка ленты…';
+  contentEl.appendChild(loading);
+  const items = await loadYouTube();
+  contentEl.removeChild(loading);
+  if(items && items.error){
+    const e = document.createElement('div'); e.className = 'empty';
+    if(items.reason === 'quotaExceeded') e.textContent = 'Квота YouTube API исчерпана на сегодня.';
+    else if(items.reason === 'keyInvalid' || items.reason === 'keyExpired') e.textContent = 'Ключ YouTube API недействителен.';
+    else if(items.reason === 'ipRefererBlocked') e.textContent = 'Ключ ограничен другим доменом.';
+    else e.textContent = 'Ошибка YouTube API: ' + items.error;
+    contentEl.appendChild(e); return;
+  }
+  if(!items || items.length === 0){
+    const e = document.createElement('div'); e.className = 'empty'; e.textContent = 'Ничего не найдено.';
+    contentEl.appendChild(e); return;
+  }
+  const grid = document.createElement('div'); grid.className = 'grid';
+  items.forEach(v=>{
+    const card = document.createElement('div'); card.className = 'card';
+    const badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = 'YouTube · ' + v.channel; card.appendChild(badge);
+    if(v.thumb){ const img = document.createElement('img'); img.className='thumb'; img.src=v.thumb; img.alt=v.title; card.appendChild(img); }
+    const h3 = document.createElement('h3'); h3.textContent = v.title; card.appendChild(h3);
+    const p = document.createElement('p'); p.textContent = (v.desc||'Без описания').slice(0,140); card.appendChild(p);
+    const actions = document.createElement('div'); actions.className='actions';
+    const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть';
+    play.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + v.videoId, v.title);
+    actions.appendChild(play);
+    card.appendChild(actions); grid.appendChild(card);
+  });
+  contentEl.appendChild(grid);
+}
+
+/* ---- Аниме ---- */
+async function renderAnime(){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='Аниме'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note';
+  n.textContent='Лента и поиск через открытый Jikan API (MyAnimeList). Трейлеры воспроизводятся внутри NEXUS.';
+  contentEl.appendChild(n);
+  const loading = document.createElement('div'); loading.className='empty';
+  loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка аниме…';
+  contentEl.appendChild(loading);
+  const items = await loadAnime();
+  contentEl.removeChild(loading);
+  if(items && items.error){
+    const e = document.createElement('div'); e.className='empty'; e.textContent = items.error; contentEl.appendChild(e); return;
+  }
+  if(!items || items.length === 0){
+    const e = document.createElement('div'); e.className='empty'; e.textContent='Ничего не найдено.'; contentEl.appendChild(e); return;
+  }
+  const grid = document.createElement('div'); grid.className='grid';
+  items.forEach(a=>{
+    const card = document.createElement('div'); card.className='card';
+    const badge = document.createElement('span'); badge.className='badge green'; badge.textContent='Jikan API · MyAnimeList'; card.appendChild(badge);
+    if(a.thumb){ const img = document.createElement('img'); img.className='thumb'; img.src=a.thumb; img.alt=a.title; card.appendChild(img); }
+    const h3 = document.createElement('h3'); h3.textContent = a.title; card.appendChild(h3);
+    const p = document.createElement('p'); p.textContent = (a.desc||'Без описания').slice(0,140); card.appendChild(p);
+    const actions = document.createElement('div'); actions.className='actions';
+    if(a.trailer){
+      const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть трейлер';
+      play.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + a.trailer, a.title);
+      actions.appendChild(play);
+    }
+    card.appendChild(actions); grid.appendChild(card);
+  });
+  contentEl.appendChild(grid);
+}
+
+/* ---- TikTok ---- */
+async function renderTikTok(){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='TikTok'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note';
+  n.textContent='Лента и поиск через открытые ProxiTok-инстансы. Видео воспроизводятся внутри NEXUS.';
+  contentEl.appendChild(n);
+  const loading = document.createElement('div'); loading.className='empty';
+  loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка TikTok…';
+  contentEl.appendChild(loading);
+  const items = await loadTikTok();
+  contentEl.removeChild(loading);
+  if(items && items.error){
+    const e = document.createElement('div'); e.className='empty'; e.textContent = items.error; contentEl.appendChild(e); return;
+  }
+  if(!items || items.length === 0){
+    const e = document.createElement('div'); e.className='empty'; e.textContent='Ничего не найдено.'; contentEl.appendChild(e); return;
+  }
+  const grid = document.createElement('div'); grid.className='grid';
+  items.forEach(v=>{
+    const card = document.createElement('div'); card.className='card';
+    const badge = document.createElement('span'); badge.className='badge pink'; badge.textContent='ProxiTok · ' + v.source; card.appendChild(badge);
+    if(v.thumb){ const img = document.createElement('img'); img.className='thumb'; img.src=v.thumb; img.alt=v.title; card.appendChild(img); }
+    const h3 = document.createElement('h3'); h3.textContent = (v.title||'TikTok').slice(0,80); card.appendChild(h3);
+    const p = document.createElement('p'); p.textContent = v.author ? '@' + v.author : 'TikTok'; card.appendChild(p);
+    const actions = document.createElement('div'); actions.className='actions';
+    const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть';
+    play.onclick = ()=> showEmbed(v.videoUrl, v.title || 'TikTok');
+    actions.appendChild(play);
+    card.appendChild(actions); grid.appendChild(card);
+  });
+  contentEl.appendChild(grid);
+}
+
+/* ---- Музыка ---- */
+async function renderMusic(){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='Музыка'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note';
+  n.textContent='Лента и поиск через открытый API Internet Archive. Аудио воспроизводится внутри NEXUS.';
+  contentEl.appendChild(n);
+  const loading = document.createElement('div'); loading.className='empty';
+  loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка музыки…';
+  contentEl.appendChild(loading);
+  const items = await loadMusic();
+  contentEl.removeChild(loading);
+  if(items && items.error){
+    const e = document.createElement('div'); e.className='empty'; e.textContent = items.error; contentEl.appendChild(e); return;
+  }
+  if(!items || items.length === 0){
+    const e = document.createElement('div'); e.className='empty'; e.textContent='Ничего не найдено.'; contentEl.appendChild(e); return;
+  }
+  const grid = document.createElement('div'); grid.className='grid';
+  items.forEach(m=>{
+    const card = document.createElement('div'); card.className='card';
+    const badge = document.createElement('span'); badge.className='badge green'; badge.textContent='Internet Archive · аудио'; card.appendChild(badge);
+    const h3 = document.createElement('h3'); h3.textContent = m.title; card.appendChild(h3);
+    const p = document.createElement('p'); p.textContent = (m.creator ? m.creator + ' — ' : '') + (m.desc||'').slice(0,120); card.appendChild(p);
+    const actions = document.createElement('div'); actions.className='actions';
+    const play = document.createElement('button'); play.className='btn'; play.textContent='Слушать';
+    play.onclick = ()=> showAudio(m.identifier, m.title);
+    actions.appendChild(play);
+    card.appendChild(actions); grid.appendChild(card);
+  });
+  contentEl.appendChild(grid);
+}
+
+/* ================== МОДАЛЬНЫЕ ПЛЕЕРЫ ================== */
+function showEmbed(embedUrl, title){
+  const old = document.getElementById('embed-modal');
+  if(old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'embed-modal'; modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head">
+        <b style="font-size:.95rem">${title.replace(/</g,'&lt;')}</b>
+        <button class="modal-close" id="embed-close">✕</button>
+      </div>
+      <div class="modal-body">
+        <iframe src="${embedUrl}" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; autoplay; encrypted-media" allowfullscreen></iframe>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.querySelector('#embed-close').onclick = ()=> modal.remove();
+  modal.addEventListener('click', e=>{ if(e.target === modal) modal.remove(); });
+}
+
+async function showAudio(identifier, title){
+  const old = document.getElementById('embed-modal');
+  if(old) old.remove();
+  const modal = document.createElement('div');
+  modal.id = 'embed-modal'; modal.className = 'modal';
+  modal.innerHTML = `
+    <div class="modal-box">
+      <div class="modal-head">
+        <b style="font-size:.95rem">${title.replace(/</g,'&lt;')}</b>
+        <button class="modal-close" id="embed-close">✕</button>
+      </div>
+      <div class="modal-audio">
+        <div class="empty" id="audio-loading">Загрузка аудио…</div>
+        <audio id="audio-el" controls style="display:none"></audio>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  modal.querySelector('#embed-close').onclick = ()=> modal.remove();
+  modal.addEventListener('click', e=>{ if(e.target === modal) modal.remove(); });
+
+  try{
+    const res = await fetch('https://archive.org/metadata/' + encodeURIComponent(identifier));
+    const data = await res.json();
+    const files = (data.files || []).filter(f => /\.(mp3|ogg|flac|m4a|wav)$/i.test(f.name));
+    if(files.length === 0){
+      modal.querySelector('#audio-loading').textContent = 'Аудиофайлы не найдены.';
+      return;
+    }
+    const file = files[0];
+    const audio = modal.querySelector('#audio-el');
+    audio.src = 'https://archive.org/download/' + encodeURIComponent(identifier) + '/' + encodeURIComponent(file.name);
+    audio.style.display = 'block';
+    modal.querySelector('#audio-loading').style.display = 'none';
+    audio.play().catch(()=>{});
+  }catch(e){
+    modal.querySelector('#audio-loading').textContent = 'Не удалось загрузить аудио: ' + e.message;
+  }
+}
+
+/* ---- Посты ---- */
+function renderPosts(){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='Посты'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note';
+  n.textContent='Пользователи публикуют посты. Всё хранится локально.'; contentEl.appendChild(n);
+  const form = document.createElement('div'); form.className='post-form';
+  form.innerHTML = `
+    <textarea id="post-text" placeholder="Что нового?"></textarea>
+    <input id="post-link" type="text" placeholder="Ссылка (необязательно)">
+    <div class="row"><button id="post-btn">Опубликовать</button></div>`;
+  contentEl.appendChild(form);
+  setTimeout(()=>{
+    document.getElementById('post-btn').onclick = ()=>{
+      const text = document.getElementById('post-text').value.trim();
+      const link = document.getElementById('post-link').value.trim();
+      if(!text && !link) return;
+      posts.unshift({ id: Date.now() + Math.random().toString(36).slice(2,6), author: session, text, link, ts: Date.now() });
+      LS.set('nexus_posts', posts);
+      renderPosts();
+    };
+  }, 0);
+  if(posts.length === 0){
+    const e = document.createElement('div'); e.className='empty'; e.textContent='Постов пока нет.'; contentEl.appendChild(e); return;
+  }
+  posts.forEach(p=>{
+    const post = document.createElement('div'); post.className='post';
+    const date = new Date(p.ts).toLocaleString('ru-RU');
+    post.innerHTML = `
+      <div class="meta">
+        <div class="avatar">${p.author[0].toUpperCase()}</div>
+        <b>${p.author}</b>
+        <span>${date}</span>
+        ${p.author === session ? '<button class="del" data-id="'+p.id+'">удалить</button>' : ''}
+      </div>
+      <div class="body">${(p.text||'').replace(/</g,'&lt;')}</div>
+      ${p.link ? '<div class="link"><a href="'+p.link.replace(/"/g,'&quot;')+'" target="_blank" rel="noopener">'+p.link.replace(/</g,'&lt;')+'</a></div>' : ''}
+    `;
+    contentEl.appendChild(post);
+  });
+  contentEl.querySelectorAll('.del').forEach(b=>{
+    b.onclick = ()=>{
+      posts = posts.filter(x=>x.id !== b.dataset.id);
+      LS.set('nexus_posts', posts);
+      renderPosts();
+    };
+  });
+}
+
+/* ---- Друзья ---- */
+function renderFriends(){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='Друзья'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note';
+  n.textContent='Добавляйте друзей по их ID. ID отображается в шапке.'; contentEl.appendChild(n);
+  const form = document.createElement('div'); form.className='post-form';
+  form.innerHTML = `
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <input id="friend-id" type="text" placeholder="ID друга (например, NABC123)" style="flex:1;margin:0">
+      <button id="friend-btn">Добавить</button>
+    </div>
+    <div id="friend-msg" style="margin-top:8px;font-size:.82rem;color:var(--muted)"></div>`;
+  contentEl.appendChild(form);
+  setTimeout(()=>{
+    const msg = document.getElementById('friend-msg');
+    document.getElementById('friend-btn').onclick = ()=>{
+      const fid = document.getElementById('friend-id').value.trim().toUpperCase();
+      if(!fid){ msg.textContent = 'Введите ID.'; return; }
+      const me = users[session];
+      const targetName = Object.keys(users).find(u=>users[u].id === fid);
+      if(!targetName){ msg.textContent = 'Пользователь не найден.'; return; }
+      if(targetName === session){ msg.textContent = 'Нельзя добавить себя.'; return; }
+      if(me.friends.includes(targetName)){ msg.textContent = 'Уже в друзьях.'; return; }
+      me.friends.push(targetName);
+      users[targetName].friends.push(session);
+      LS.set('nexus_users', users);
+      renderFriends();
+    };
+  }, 0);
+  const me = users[session];
+  if(me.friends.length === 0){
+    const e = document.createElement('div'); e.className='empty'; e.textContent='Друзей пока нет.'; contentEl.appendChild(e); return;
+  }
+  me.friends.forEach(fname=>{
+    const f = users[fname];
+    const row = document.createElement('div'); row.className='friend-row';
+    row.innerHTML = `
+      <div class="avatar">${fname[0].toUpperCase()}</div>
+      <div><div class="name">${fname}</div><div class="id">ID: ${f.id}</div></div>
+      <div class="actions"><button class="btn" data-chat="${fname}">Чат</button></div>`;
+    contentEl.appendChild(row);
+  });
+  contentEl.querySelectorAll('[data-chat]').forEach(b=>{
+    b.onclick = ()=>{ activeTab = 'chat'; renderTabs(); renderChat(b.dataset.chat); };
+  });
+}
+
+/* ---- Чат ---- */
+function chatKey(a, b){ return [a, b].sort().join('|'); }
+function renderChat(openWith){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='Чат'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note'; n.textContent='Локальный чат с друзьями.'; contentEl.appendChild(n);
+  const me = users[session];
+  if(me.friends.length === 0){
+    const e = document.createElement('div'); e.className='empty'; e.textContent='Сначала добавьте друзей.'; contentEl.appendChild(e); return;
+  }
+  const target = openWith || me.friends[0];
+  const selector = document.createElement('div'); selector.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px';
+  me.friends.forEach(f=>{
+    const b = document.createElement('button'); b.className='btn'; b.style.flex='none'; b.textContent=f;
+    if(f === target) b.style.borderColor='var(--neon-pink)';
+    b.onclick = ()=> renderChat(f);
+    selector.appendChild(b);
+  });
+  contentEl.appendChild(selector);
+  const key = chatKey(session, target);
+  const msgs = chats[key] || [];
+  const chatBox = document.createElement('div'); chatBox.className='chat';
+  chatBox.innerHTML = `
+    <div class="msgs" id="chat-msgs"></div>
+    <div class="input-row">
+      <input id="chat-input" type="text" placeholder="Сообщение…">
+      <button id="chat-send">Отправить</button>
+    </div>`;
+  contentEl.appendChild(chatBox);
+  const msgsEl = chatBox.querySelector('#chat-msgs');
+  msgs.forEach(m=>{
+    const d = document.createElement('div'); d.className='msg';
+    const time = new Date(m.ts).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+    d.innerHTML = `<span class="from">${m.from}:</span>${m.text.replace(/</g,'&lt;')}<span class="time">${time}</span>`;
+    msgsEl.appendChild(d);
+  });
+  msgsEl.scrollTop = msgsEl.scrollHeight;
+  const send = ()=>{
+    const inp = chatBox.querySelector('#chat-input');
+    const text = inp.value.trim();
+    if(!text) return;
+    chats[key] = chats[key] || [];
+    chats[key].push({ from: session, text, ts: Date.now() });
+    LS.set('nexus_chats', chats);
+    inp.value = '';
+    renderChat(target);
+  };
+  chatBox.querySelector('#chat-send').onclick = send;
+  chatBox.querySelector('#chat-input').addEventListener('keydown', e=>{ if(e.key === 'Enter') send(); });
+}
+
+/* ---- Игры ---- */
+function renderGames(){
+  const t = document.createElement('div'); t.className='section-title'; t.textContent='Minecraft Classic'; contentEl.appendChild(t);
+  const n = document.createElement('div'); n.className='section-note';
+  n.textContent='Официальная бесплатная веб-версия Minecraft от Mojang.'; contentEl.appendChild(n);
+  const frame = document.createElement('div'); frame.className='game-frame';
+  const iframe = document.createElement('iframe');
+  iframe.src='https://classic.minecraft.net/';
+  iframe.referrerpolicy='strict-origin-when-cross-origin';
+  iframe.allow='fullscreen';
+  iframe.title='Minecraft Classic';
+  frame.appendChild(iframe); contentEl.appendChild(frame);
+}
+
+/* ================== СТАРТ ================== */
+if(session && users[session]){
+  enterApp();
+}else{
+  authScreen.classList.remove('hidden');
+}
+</script>
+</body>
+</html>

@@ -67,7 +67,7 @@
 
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
   .card{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
-    border:1px solid rgba(0,240,255,.2);border-radius:16px;padding:16px;transition:.25s;display:flex;flex-direction:column;gap:10px}
+    border:1px solid rgba(0,240,255,.2);border-radius:16px;padding:16px;transition:.25s;display:flex;flex-direction:column;gap:10px;cursor:pointer}
   .card:hover{transform:translateY(-3px);border-color:var(--neon-pink);box-shadow:0 0 22px rgba(255,43,214,.22)}
   .card .badge{display:inline-block;font-size:.68rem;font-weight:700;padding:4px 10px;border-radius:999px;
     background:rgba(0,240,255,.12);color:var(--neon-cyan);border:1px solid rgba(0,240,255,.3);align-self:flex-start}
@@ -143,9 +143,24 @@
   .modal-close{background:none;border:1px solid rgba(255,43,214,.5);color:var(--neon-pink);
     width:34px;height:34px;border-radius:10px;cursor:pointer;font-size:1.1rem}
   .modal-body{aspect-ratio:16/9;background:#000}
-  .modal-body iframe, .modal-body audio, .modal-body video{width:100%;height:100%;border:0}
-  .modal-audio{padding:24px;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;aspect-ratio:auto}
-  .modal-audio audio{width:100%}
+  .modal-body iframe{width:100%;height:100%;border:0}
+
+  /* Страница аниме */
+  .anime-page{background:linear-gradient(160deg,rgba(20,20,40,.95),rgba(10,10,25,.95));
+    border:1px solid rgba(0,240,255,.25);border-radius:16px;padding:20px;margin-bottom:20px}
+  .anime-page .top{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:16px}
+  .anime-page .cover{width:220px;height:320px;object-fit:cover;border-radius:12px;background:#000;flex:none}
+  .anime-page .info{flex:1;min-width:240px}
+  .anime-page .info h2{font-size:1.4rem;font-weight:800;margin-bottom:8px;text-shadow:0 0 10px rgba(0,240,255,.5)}
+  .anime-page .stats{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+  .anime-page .stat{background:rgba(0,240,255,.08);border:1px solid rgba(0,240,255,.25);
+    border-radius:10px;padding:6px 12px;font-size:.82rem;color:var(--neon-cyan)}
+  .anime-page .desc{color:var(--muted);font-size:.9rem;line-height:1.55;margin-bottom:14px}
+  .anime-page .genres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .anime-page .genre{font-size:.75rem;padding:4px 10px;border-radius:999px;
+    background:rgba(157,77,255,.12);border:1px solid rgba(157,77,255,.35);color:var(--neon-purple)}
+  .anime-page .links{display:flex;flex-wrap:wrap;gap:10px}
+  .anime-page .links a{text-decoration:none}
 
   footer{margin-top:36px;padding-top:18px;border-top:1px solid rgba(157,77,255,.2);color:var(--muted);font-size:.78rem;line-height:1.6}
   .hidden{display:none !important}
@@ -220,6 +235,7 @@ let session = LS.get('nexus_session', null);
 
 let activeTab = 'youtube';
 let searchQuery = '';
+let currentAnime = null;
 
 const cache = { youtube:null, music:null, anime:null, tiktok:null };
 
@@ -287,6 +303,7 @@ function renderTabs(){
     d.onclick = ()=>{
       activeTab = c.id;
       searchQuery = '';
+      currentAnime = null;
       const inp = document.getElementById('search-input');
       if(inp) inp.value = '';
       renderTabs(); renderContent();
@@ -349,7 +366,7 @@ async function loadYouTube(){
   }catch(e){ return { error: 'Ошибка сети: ' + e.message, reason: 'network' }; }
 }
 
-/* ================== INTERNET ARCHIVE (музыка) ================== */
+/* ================== INTERNET ARCHIVE ================== */
 async function loadMusic(){
   if(cache.music) return cache.music;
   const saved = loadCache('music');
@@ -373,7 +390,7 @@ async function loadMusic(){
   }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
 }
 
-/* ================== TENRAI (аниме, замена Jikan) ================== */
+/* ================== TENRAI (аниме) ================== */
 async function loadAnime(){
   if(cache.anime) return cache.anime;
   const saved = loadCache('anime');
@@ -389,7 +406,13 @@ async function loadAnime(){
       desc: a.synopsis || '',
       thumb: a.images && a.images.jpg ? a.images.jpg.image_url : '',
       score: a.score,
-      trailer: a.trailer && a.trailer.youtube_id ? a.trailer.youtube_id : null
+      year: a.year,
+      episodes: a.episodes,
+      status: a.status,
+      studios: a.studios,
+      genres: a.genres,
+      trailer: a.trailer && a.trailer.youtube_id ? a.trailer.youtube_id : null,
+      url: a.url
     }));
     cache.anime = items;
     saveCache('anime', searchQuery, items);
@@ -397,7 +420,31 @@ async function loadAnime(){
   }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
 }
 
-/* ================== PROXITOK (TikTok) ================== */
+async function loadAnimeById(id){
+  try{
+    const inner = 'https://api.tenrai.org/v4/anime/' + id;
+    const res = await fetch(PROXY + encodeURIComponent(inner));
+    const data = await res.json();
+    const a = data.data;
+    if(!a) return { error: 'Не найдено' };
+    return {
+      mal_id: a.mal_id,
+      title: a.title,
+      desc: a.synopsis || '',
+      thumb: a.images && a.images.jpg ? a.images.jpg.image_url : '',
+      score: a.score,
+      year: a.year,
+      episodes: a.episodes,
+      status: a.status,
+      studios: a.studios,
+      genres: a.genres,
+      trailer: a.trailer && a.trailer.youtube_id ? a.trailer.youtube_id : null,
+      url: a.url
+    };
+  }catch(e){ return { error: 'Ошибка сети: ' + e.message }; }
+}
+
+/* ================== PROXITOK ================== */
 async function loadTikTok(){
   if(cache.tiktok) return cache.tiktok;
   const saved = loadCache('tiktok');
@@ -421,7 +468,7 @@ async function loadTikTok(){
       cache.tiktok = items;
       saveCache('tiktok', searchQuery, items);
       return items;
-    }catch(e){ /* пробуем следующий */ }
+    }catch(e){}
   }
   return { error: 'ProxiTok-инстансы недоступны. Попробуйте позже.' };
 }
@@ -432,7 +479,10 @@ const contentEl = document.getElementById('content');
 function renderContent(){
   contentEl.innerHTML = '';
   if(activeTab === 'youtube') return renderYouTube();
-  if(activeTab === 'anime')   return renderAnime();
+  if(activeTab === 'anime'){
+    if(currentAnime) return renderAnimePage();
+    return renderAnime();
+  }
   if(activeTab === 'tiktok')  return renderTikTok();
   if(activeTab === 'music')   return renderMusic();
   if(activeTab === 'posts')   return renderPosts();
@@ -473,18 +523,18 @@ async function renderYouTube(){
     const p = document.createElement('p'); p.textContent = (v.desc||'Без описания').slice(0,140); card.appendChild(p);
     const actions = document.createElement('div'); actions.className='actions';
     const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть';
-    play.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + v.videoId, v.title);
+    play.onclick = (e)=>{ e.stopPropagation(); showEmbed('https://www.youtube.com/embed/' + v.videoId, v.title); };
     actions.appendChild(play);
     card.appendChild(actions); grid.appendChild(card);
   });
   contentEl.appendChild(grid);
 }
 
-/* ---- Аниме ---- */
+/* ---- Аниме (каталог) ---- */
 async function renderAnime(){
   const t = document.createElement('div'); t.className='section-title'; t.textContent='Аниме'; contentEl.appendChild(t);
   const n = document.createElement('div'); n.className='section-note';
-  n.textContent='Лента и поиск через Tenrai API (совместим с MyAnimeList). Трейлеры воспроизводятся внутри NEXUS.';
+  n.textContent='Каталог аниме через Tenrai API. Нажмите на карточку, чтобы открыть подробную страницу.';
   contentEl.appendChild(n);
   const loading = document.createElement('div'); loading.className='empty';
   loading.textContent = searchQuery ? 'Поиск «' + searchQuery + '»…' : 'Загрузка аниме…';
@@ -500,19 +550,78 @@ async function renderAnime(){
   const grid = document.createElement('div'); grid.className='grid';
   items.forEach(a=>{
     const card = document.createElement('div'); card.className='card';
-    const badge = document.createElement('span'); badge.className='badge green'; badge.textContent='Tenrai API · MyAnimeList'; card.appendChild(badge);
+    card.onclick = ()=> openAnime(a.mal_id);
+    const badge = document.createElement('span'); badge.className='badge green'; badge.textContent='Аниме'; card.appendChild(badge);
     if(a.thumb){ const img = document.createElement('img'); img.className='thumb'; img.src=a.thumb; img.alt=a.title; card.appendChild(img); }
     const h3 = document.createElement('h3'); h3.textContent = a.title; card.appendChild(h3);
-    const p = document.createElement('p'); p.textContent = (a.desc||'Без описания').slice(0,140); card.appendChild(p);
+    const p = document.createElement('p'); p.textContent = (a.desc||'Без описания').slice(0,120); card.appendChild(p);
     const actions = document.createElement('div'); actions.className='actions';
-    if(a.trailer){
-      const play = document.createElement('button'); play.className='btn'; play.textContent='Смотреть трейлер';
-      play.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + a.trailer, a.title);
-      actions.appendChild(play);
-    }
+    const more = document.createElement('button'); more.className='btn'; more.textContent='Подробнее';
+    more.onclick = (e)=>{ e.stopPropagation(); openAnime(a.mal_id); };
+    actions.appendChild(more);
     card.appendChild(actions); grid.appendChild(card);
   });
   contentEl.appendChild(grid);
+}
+
+async function openAnime(id){
+  const loading = document.createElement('div'); loading.className='empty'; loading.textContent='Загрузка страницы аниме…';
+  contentEl.innerHTML = ''; contentEl.appendChild(loading);
+  const a = await loadAnimeById(id);
+  currentAnime = a;
+  renderContent();
+}
+
+function renderAnimePage(){
+  const a = currentAnime;
+  const back = document.createElement('button'); back.className='btn'; back.style.maxWidth='160px'; back.style.marginBottom='14px';
+  back.textContent='← Назад'; back.onclick = ()=>{ currentAnime = null; renderContent(); };
+  contentEl.appendChild(back);
+
+  const page = document.createElement('div'); page.className='anime-page';
+  const top = document.createElement('div'); top.className='top';
+
+  if(a.thumb){ const img = document.createElement('img'); img.className='cover'; img.src=a.thumb; img.alt=a.title; top.appendChild(img); }
+
+  const info = document.createElement('div'); info.className='info';
+  const h2 = document.createElement('h2'); h2.textContent = a.title; info.appendChild(h2);
+
+  const stats = document.createElement('div'); stats.className='stats';
+  if(a.score){ const s = document.createElement('div'); s.className='stat'; s.textContent='★ ' + a.score; stats.appendChild(s); }
+  if(a.year){ const s = document.createElement('div'); s.className='stat'; s.textContent='Год: ' + a.year; stats.appendChild(s); }
+  if(a.episodes){ const s = document.createElement('div'); s.className='stat'; s.textContent='Серий: ' + a.episodes; stats.appendChild(s); }
+  if(a.status){ const s = document.createElement('div'); s.className='stat'; s.textContent = a.status; stats.appendChild(s); }
+  if(a.studios && a.studios.length){ const s = document.createElement('div'); s.className='stat'; s.textContent='Студия: ' + a.studios.map(x=>x.name).join(', '); stats.appendChild(s); }
+  info.appendChild(stats);
+
+  if(a.genres && a.genres.length){
+    const g = document.createElement('div'); g.className='genres';
+    a.genres.forEach(x=>{ const sp = document.createElement('span'); sp.className='genre'; sp.textContent = x.name; g.appendChild(sp); });
+    info.appendChild(g);
+  }
+
+  const d = document.createElement('div'); d.className='desc'; d.textContent = a.desc || 'Описание отсутствует.'; info.appendChild(d);
+
+  const links = document.createElement('div'); links.className='links';
+  if(a.trailer){
+    const tr = document.createElement('button'); tr.className='btn'; tr.style.maxWidth='200px'; tr.textContent='▶ Смотреть трейлер';
+    tr.onclick = ()=> showEmbed('https://www.youtube.com/embed/' + a.trailer, a.title + ' — трейлер');
+    links.appendChild(tr);
+  }
+  const anix = document.createElement('a'); anix.className='btn'; anix.style.maxWidth='220px';
+  anix.href = 'https://anixart-app.com/search?q=' + encodeURIComponent(a.title);
+  anix.target='_blank'; anix.rel='noopener'; anix.textContent='Смотреть в Anixart (серии, озвучки)';
+  links.appendChild(anix);
+
+  const cr = document.createElement('a'); cr.className='btn'; cr.style.maxWidth='200px';
+  cr.href = 'https://www.crunchyroll.com/search?q=' + encodeURIComponent(a.title);
+  cr.target='_blank'; cr.rel='noopener'; cr.textContent='Искать на Crunchyroll';
+  links.appendChild(cr);
+
+  info.appendChild(links);
+  top.appendChild(info);
+  page.appendChild(top);
+  contentEl.appendChild(page);
 }
 
 /* ---- TikTok ---- */
